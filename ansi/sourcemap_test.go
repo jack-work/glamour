@@ -101,3 +101,28 @@ func TestEveryMappedRuneIsItsSourceRune(t *testing.T) {
 		t.Fatal("nothing mapped")
 	}
 }
+
+func TestIndentedCodeAtTheEndOfTheDocumentIsMapped(t *testing.T) {
+	dark, err := os.ReadFile("../styles/dark.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range []string{"x\n\n    code at the end", "x\n\n\tcode at the end"} {
+		var o Options
+		if err := json.Unmarshal(dark, &o.Styles); err != nil {
+			t.Fatal(err)
+		}
+		o.WordWrap, o.SourceOffsets = 40, true
+		out, ranges := renderMapped(t, []byte(in), o)
+		want := strings.Index(in, "code")
+		mapped := false
+		for _, p := range placedOf(out, ranges) {
+			if p.r == 'c' && p.src == want {
+				mapped = true
+			}
+		}
+		if !mapped {
+			t.Errorf("%q: the code is unmapped", in)
+		}
+	}
+}

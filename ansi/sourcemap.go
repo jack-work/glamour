@@ -55,6 +55,9 @@ func (m *runeMap) addSegment(source []byte, seg text.Segment) {
 		m.add(r, at)
 		at += n
 	}
+	if seg.ForceNewline && len(m.r) > 0 && m.r[len(m.r)-1] != '\n' {
+		m.add('\n', srcChrome)
+	}
 }
 
 func (m *runeMap) append(o runeMap) {
@@ -382,11 +385,20 @@ func rangesOfPlaced(v []placed) []SourceRange {
 func alignSequence(in runeMap, out string) []SourceRange {
 	iv := visible(in)
 	ov := placedOf(out, nil)
-	for j := range ov {
-		if j >= len(iv) || iv[j].r != ov[j].r {
+	i := 0
+	for j := 0; j < len(ov); j++ {
+		switch {
+		case i < len(iv) && iv[i].r == ov[j].r:
+			ov[j].src = iv[i].src
+			i++
+		case i < len(iv) && iv[i].r == '\t' && ov[j].r == ' ':
+			for j+1 < len(ov) && ov[j+1].r == ' ' && (i+1 >= len(iv) || iv[i+1].r != ' ') {
+				j++
+			}
+			i++
+		default:
 			return rangesOfPlaced(ov[:j])
 		}
-		ov[j].src = iv[j].src
 	}
 	return rangesOfPlaced(ov)
 }
